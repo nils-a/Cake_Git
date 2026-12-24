@@ -26,6 +26,7 @@ FilePath[]  testFiles       = null,
 GitCommit   initialCommit   = null,
             removeCommit    = null,
             modifiedCommit  = null;
+string      defaultBranch   = null;   // name of the initial branch, depends on git config "init.defaultBranch"
 
 ///////////////////////////////////////////////////////////////////////////////
 // SETUP / TEARDOWN
@@ -197,6 +198,8 @@ Task("Git-Init-Commit")
     Information("Committing files...");
     initialCommit = GitCommit(testInitialRepo, testUser, testUserEmail, "Initial commit");
     Information("Commit created:\r\n{0}", initialCommit);
+    defaultBranch = GitBranchCurrent(testInitialRepo).FriendlyName;
+    Information("Default branch is: {0}", defaultBranch);
 });
 
 Task("Git-Second-Commit")
@@ -646,8 +649,8 @@ Task("Git-Describe-Master")
     .IsDependentOn("Git-Tag")
     .Does(() =>
 {
-    var tagAlwaysLong = GitDescribe(testInitialRepo, "master", true, GitDescribeStrategy.Tags, 16);
-    var tagNotAlwaysLong = GitDescribe(testInitialRepo, "master", false, GitDescribeStrategy.Tags, 16);
+    var tagAlwaysLong = GitDescribe(testInitialRepo, defaultBranch, true, GitDescribeStrategy.Tags, 16);
+    var tagNotAlwaysLong = GitDescribe(testInitialRepo, defaultBranch, false, GitDescribeStrategy.Tags, 16);
     Information("Describe returned long: [{0}], !long: [{1}]", tagAlwaysLong, tagNotAlwaysLong);
     if (!tagAlwaysLong.StartsWith("test-tag"))
         throw new Exception("Wrong describe");
@@ -731,8 +734,8 @@ Task("Git-Describe-Master-Annotated")
     .IsDependentOn("Git-Tag-Annotated")
     .Does(() =>
 {
-    var tagAlwaysLong = GitDescribe(testInitialRepo, "master", true, GitDescribeStrategy.Tags, 16);
-    var tagNotAlwaysLong = GitDescribe(testInitialRepo, "master", false, GitDescribeStrategy.Tags, 16);
+    var tagAlwaysLong = GitDescribe(testInitialRepo, defaultBranch, true, GitDescribeStrategy.Tags, 16);
+    var tagNotAlwaysLong = GitDescribe(testInitialRepo, defaultBranch, false, GitDescribeStrategy.Tags, 16);
     Information("Describe returned long: [{0}], !long: [{1}]", tagAlwaysLong, tagNotAlwaysLong);
     if (!tagAlwaysLong.StartsWith("test-annotated-tag"))
         throw new Exception("Wrong describe");
@@ -782,10 +785,10 @@ Task("Git-Remote-Branch")
 Task("Git-Checkout")
     .Does(() =>
 {
-    GitCheckout(testInitialRepo, "master");
+    GitCheckout(testInitialRepo, defaultBranch);
     var branch = GitBranchCurrent(testInitialRepo);
-     if (branch.FriendlyName != "master")
-        throw new Exception(string.Format("branch is incorrect. Expected master and got {0}", branch.FriendlyName));
+     if (branch.FriendlyName != defaultBranch)
+        throw new Exception(string.Format("branch is incorrect. Expected {0} and got {1}", defaultBranch, branch.FriendlyName));
 });
 
 Task("Git-Reset-Modify-Files")
